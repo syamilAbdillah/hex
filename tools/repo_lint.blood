@@ -22,7 +22,7 @@ priv fn has_skip_ext(path: str) -> bool {
 }
 
 priv fn is_vendor(path: str) -> bool {
-    path.starts_with("vendor/") || path.contains("/vendor/")
+    path.starts_with("vendor/") || path.starts_with("android/") || path.contains("/vendor/")
 }
 
 priv fn is_doc_or_test(path: str) -> bool {
@@ -440,6 +440,7 @@ test "repo_lint: is_doc_or_test, is_vendor, and strip_cr" {
     assert !is_doc_or_test("src/docs/main.blood")
     assert !is_doc_or_test("src/my_tests/main.blood")
 
+    assert is_vendor("android/scripts/build.py")
     assert is_vendor("vendor/release/main.blood")
     assert is_vendor("libs/hex_host/vendor/transcribe/foo.c")
     assert !is_vendor("src/vendor_info.blood")

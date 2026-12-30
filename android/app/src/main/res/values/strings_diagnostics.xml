@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Labs › Diagnostics (src/main/java/ly/anoma/hex/diagnostics), in Hex Preview and debug builds. English and Simplified
+         Chinese (values-zh-rCN) only. The report itself stays in English for whoever reads it. -->
+    <!-- What each of Hex's taps plays on this phone, e.g. "Key press: a 12 ms pulse at 31% strength, because this phone
+         doesn’t offer Android’s tick". Filled in by Diagnostics.tapLines. -->
+</resources>
