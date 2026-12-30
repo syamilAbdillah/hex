@@ -22,7 +22,7 @@ priv fn has_skip_ext(path: str) -> bool {
 }
 
 priv fn is_vendor(path: str) -> bool {
-    path.starts_with("vendor/") || path.starts_with("android/") || path.contains("/vendor/")
+    path.starts_with("vendor/") || path.contains("/vendor/")
 }
 
 priv fn is_doc_or_test(path: str) -> bool {
@@ -259,7 +259,9 @@ priv fn run_lint() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fa
         if !std.sys.Fs.exists(path)? || std.sys.Fs.stat(path)?.kind != .File { continue }
 
         let py_ext = has_python_ext(path)
-        if py_ext && path != ALLOWED_PYTHON_FILE {
+        // The Android app keeps its own Python tools; every other rule applies to it too.
+        let android = path.starts_with("android/")
+        if py_ext && !android && path != ALLOWED_PYTHON_FILE {
             errors.push("python: disallowed Python file ${path}")
         }
 
@@ -288,7 +290,7 @@ priv fn run_lint() -> u8 needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fa
         let check_priv = !is_priv_excluded(path) && !is_doc_or_test(path)
         let check_icons = path.starts_with("src/") && path != "src/core_tests.blood"
         let check_inline_py = scans_inline_python(path)
-        let check_shebang = !py_ext && path != ALLOWED_PYTHON_FILE
+        let check_shebang = !py_ext && !android && path != ALLOWED_PYTHON_FILE
 
         if check_priv || check_icons || check_inline_py || check_shebang {
             let lineno: u64 = 1
@@ -440,7 +442,6 @@ test "repo_lint: is_doc_or_test, is_vendor, and strip_cr" {
     assert !is_doc_or_test("src/docs/main.blood")
     assert !is_doc_or_test("src/my_tests/main.blood")
 
-    assert is_vendor("android/scripts/build.py")
     assert is_vendor("vendor/release/main.blood")
     assert is_vendor("libs/hex_host/vendor/transcribe/foo.c")
     assert !is_vendor("src/vendor_info.blood")
