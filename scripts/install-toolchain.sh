@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Download, SHA-256-verify, and unpack the Blood Hex toolchain
 # (macOS arm64, Linux x86_64, Linux arm64, Windows x86_64):
-#   - pinned Blood 0.0.26 compiler + bundled std-store from public anomalyco/blood (v0.0.26)
+#   - pinned Blood 0.0.27 compiler + bundled std-store from public anomalyco/blood (v0.0.27)
 #   - pinned upstream pkg/{abi,objc,ui,bsqlite,verify,color,gpu,motion,image} from public anomalyco/blood
 #     (c816a996a088017dea12f3ccbfe1c4534d9037bd), verified against pinned SHA-256 tree digests
 #     (no GH_TOKEN required)
@@ -20,7 +20,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BLOOD_VER="0.0.26"
+BLOOD_VER="0.0.27"
 REV="c816a996a"
 BLOOD_REPO="anomalyco/blood"
 BLOOD_GIT_URL="${BLOOD_GIT_URL:-https://github.com/${BLOOD_REPO}.git}"
@@ -84,19 +84,19 @@ COMPILER_SYSROOT_REL="std-store/sysroot.k2"
 case "${HOST_OS}/${HOST_ARCH}" in
   Darwin/arm64)
     PLATFORM="macos-arm64"
-    EXPECTED_SHA256="d057a989731a975d68da322a5cee546b72dff5a0553ae9a7df0bf3cdbe2bf028"
+    EXPECTED_SHA256="cc95dee3f8a31e936fe7514a99278d6b0498cbb72079a117b37cb08515e1ce2a"
     WGPU_ZIP_NAME=""
     WGPU_SHA256=""
     ;;
   Linux/x86_64)
     PLATFORM="linux-x86_64"
-    EXPECTED_SHA256="48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6"
+    EXPECTED_SHA256="cf8ed8424b7a6bf28425c3464ba9f4d4c005bd0a3c424a14df612ece0e28878a"
     WGPU_ZIP_NAME="wgpu-linux-x86_64-release.zip"
     WGPU_SHA256="95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a"
     ;;
   Linux/aarch64|Linux/arm64)
     PLATFORM="linux-arm64"
-    EXPECTED_SHA256="5dfb7513c951b806aa32caf6c2bfedefd07e509571634624f5f27062ad219870"
+    EXPECTED_SHA256="ad4bcbe4fe12e65ca046b0d20f3ee0da6071c7149c9a466cf1626da9133971a8"
     WGPU_ZIP_NAME="wgpu-linux-aarch64-release.zip"
     WGPU_SHA256="015fcdf1dbae82e614a783cc38017e5399ae0927a889fe9b69c9b664bc61b47a"
     ;;
@@ -108,7 +108,7 @@ case "${HOST_OS}/${HOST_ARCH}" in
     COMPILER_DIR="$DEST/blood"
     COMPILER_BIN_REL="bin/blood.exe"
     COMPILER_SYSROOT_REL="share/blood/std-store/sysroot.k2"
-    EXPECTED_SHA256="99ce754484151e748bb0a02d67c5e2889c25ba56f1b1a805a28bc4d96d3f3cbb"
+    EXPECTED_SHA256="38552892462cdf22eb3e1cf50a91ad9946105e298c2b87b2864ae0acc6eb0051"
     WGPU_ZIP_NAME=""
     WGPU_SHA256=""
     ;;
@@ -543,7 +543,7 @@ if [[ ! -x "$COMPILER_DIR.new/$COMPILER_BIN_REL" || ! -s "$COMPILER_DIR.new/$COM
   exit 1
 fi
 if [[ "$PLATFORM" != "windows-x86_64" ]]; then
-  # Blood 0.0.26 rejects group/other-writable compiler dirs when opening bundled share/ (e.g. umask 0002).
+  # Blood 0.0.27 rejects group/other-writable compiler dirs when opening bundled share/ (e.g. umask 0002).
   chmod go-w "$COMPILER_DIR.new"
   chmod +x "$COMPILER_DIR.new/$COMPILER_BIN_REL"
 fi
