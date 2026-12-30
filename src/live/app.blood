@@ -228,10 +228,10 @@ priv fn run_live_app(launch: LiveLaunchOptions) -> u8
     }
 
     let asr: u64 = if no_model || model_path.len() == 0 {
-        if !no_model { std.sys.Stdio.eprintln("[blood-hex] no speech model installed") }
+        if !no_model { std.sys.Stdio.eprintln("[blood-hex] ${no_model_text()}") }
         0
     } else {
-        match validate_gguf_model_file(model_path) {
+        match validate_speech_model(model_path) {
             .Err(reason) => {
                 std.sys.Stdio.eprintln("error: refused invalid model ${model_path}: ${reason}")
                 0

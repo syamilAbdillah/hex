@@ -449,7 +449,7 @@ priv fn build_status_header_line(
         return "Warming ${warming_name}…"
     }
     if model_name.len() == 0 {
-        return "No speech model installed"
+        return no_model_text()
     }
     match mode {
         HudMode.Listening => "Listening… · ${model_name}"

@@ -2,8 +2,6 @@
 // Pure-Blood Linux host modules (paste, net/SHA-256, runtime/files/autostart, UI/JSC/stubs) are
 // covered by libs/hex_host/linux_tests.blood.
 #include "linux_util.h"
-#include "transcribe.h"
-#include "transcribe/parakeet.h"
 #include <assert.h>
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -16,76 +14,9 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-// Minimal transcribe.cpp link stubs so asr_shim.c links without libtranscribe.a.
-static int g_load_calls = 0;
-static int g_load_backends[4] = { 0 };
-static int g_succeed_backend = -1;
-static const char *g_reported_backend = "";
-static int g_dummy_model = 1;
-static int g_dummy_session = 2;
-void transcribe_log_set(transcribe_log_callback cb, void *ud) { (void)cb; (void)ud; }
-const char *transcribe_status_string(int st) { (void)st; return "stub"; }
-void transcribe_model_load_params_init(struct transcribe_model_load_params *p) { memset(p, 0, sizeof(*p)); }
-transcribe_status transcribe_model_load_file(const char *path, const struct transcribe_model_load_params *p, struct transcribe_model **out) {
-    (void)path;
-    if (p && g_load_calls < 4) g_load_backends[g_load_calls] = (int)p->backend;
-    g_load_calls++;
-    if (p && g_succeed_backend == (int)p->backend) {
-        if (out) *out = (struct transcribe_model *)(void *)&g_dummy_model;
-        return TRANSCRIBE_OK;
-    }
-    if (out) *out = NULL;
-    return (transcribe_status)-1;
-}
-const char *transcribe_model_backend(const struct transcribe_model *m) {
-    return m ? g_reported_backend : "";
-}
-void transcribe_model_free(struct transcribe_model *m) { (void)m; }
-void transcribe_session_params_init(struct transcribe_session_params *p) { memset(p, 0, sizeof(*p)); }
-transcribe_status transcribe_session_init(struct transcribe_model *m, const struct transcribe_session_params *p, struct transcribe_session **out) {
-    (void)p;
-    if (m && g_succeed_backend >= 0) {
-        if (out) *out = (struct transcribe_session *)(void *)&g_dummy_session;
-        return TRANSCRIBE_OK;
-    }
-    if (out) *out = NULL;
-    return (transcribe_status)-1;
-}
-void transcribe_session_free(struct transcribe_session *s) { (void)s; }
-void transcribe_capabilities_init(struct transcribe_capabilities *c) { memset(c, 0, sizeof(*c)); }
-transcribe_status transcribe_model_get_capabilities(const struct transcribe_model *m, struct transcribe_capabilities *c) { (void)m; (void)c; return (transcribe_status)-1; }
-bool transcribe_model_accepts_ext_kind(const struct transcribe_model *m, transcribe_ext_slot s, uint32_t k) { (void)m; (void)s; (void)k; return false; }
-bool transcribe_model_supports(const struct transcribe_model *m, transcribe_feature f) { (void)m; (void)f; return false; }
-void transcribe_set_abort_callback(struct transcribe_session *s, transcribe_abort_callback cb, void *ud) { (void)s; (void)cb; (void)ud; }
-bool transcribe_was_aborted(const struct transcribe_session *s) { (void)s; return false; }
-void transcribe_run_params_init(struct transcribe_run_params *p) { memset(p, 0, sizeof(*p)); }
-transcribe_status transcribe_run(struct transcribe_session *s, const float *pcm, int n, const struct transcribe_run_params *p) { (void)s; (void)pcm; (void)n; (void)p; return (transcribe_status)-1; }
-const char *transcribe_full_text(const struct transcribe_session *s) { (void)s; return ""; }
-transcribe_timestamp_kind transcribe_returned_timestamp_kind(const struct transcribe_session *s) { (void)s; return TRANSCRIBE_TIMESTAMPS_NONE; }
-int transcribe_n_segments(const struct transcribe_session *s) { (void)s; return 0; }
-int transcribe_n_words(const struct transcribe_session *s) { (void)s; return 0; }
-void transcribe_segment_init(struct transcribe_segment *o) { memset(o, 0, sizeof(*o)); }
-void transcribe_word_init(struct transcribe_word *o) { memset(o, 0, sizeof(*o)); }
-transcribe_status transcribe_get_segment(const struct transcribe_session *s, int i, struct transcribe_segment *o) { (void)s; (void)i; (void)o; return TRANSCRIBE_OK; }
-transcribe_status transcribe_get_word(const struct transcribe_session *s, int i, struct transcribe_word *o) { (void)s; (void)i; (void)o; return TRANSCRIBE_OK; }
-void transcribe_stream_params_init(struct transcribe_stream_params *p) { memset(p, 0, sizeof(*p)); }
-transcribe_status transcribe_stream_begin(struct transcribe_session *s, const struct transcribe_run_params *rp, const struct transcribe_stream_params *sp) { (void)s; (void)rp; (void)sp; return (transcribe_status)-1; }
-enum transcribe_stream_state transcribe_stream_get_state(const struct transcribe_session *s) { (void)s; return TRANSCRIBE_STREAM_IDLE; }
-void transcribe_stream_reset(struct transcribe_session *s) { (void)s; }
-void transcribe_stream_update_init(struct transcribe_stream_update *u) { memset(u, 0, sizeof(*u)); }
-transcribe_status transcribe_stream_feed(struct transcribe_session *s, const float *pcm, int n, struct transcribe_stream_update *u) { (void)s; (void)pcm; (void)n; (void)u; return (transcribe_status)-1; }
-transcribe_status transcribe_stream_finalize(struct transcribe_session *s, struct transcribe_stream_update *u) { (void)s; (void)u; return (transcribe_status)-1; }
-void transcribe_stream_text_init(struct transcribe_stream_text *t) { memset(t, 0, sizeof(*t)); }
-transcribe_status transcribe_stream_get_text(const struct transcribe_session *s, struct transcribe_stream_text *t) { (void)s; (void)t; return (transcribe_status)-1; }
-void transcribe_parakeet_vocabulary_ext_init(struct transcribe_parakeet_vocabulary_ext *e) { memset(e, 0, sizeof(*e)); }
-void transcribe_parakeet_stream_ext_init(struct transcribe_parakeet_stream_ext *e) { memset(e, 0, sizeof(*e)); }
-void transcribe_parakeet_buffered_stream_ext_init(struct transcribe_parakeet_buffered_stream_ext *e) { memset(e, 0, sizeof(*e)); }
-
 uint64_t hex_asr_shim_load(const uint8_t *path, size_t path_len, uint64_t use_gpu, uint64_t n_threads,
                            uint64_t *out_caps, size_t caps_cap, uint8_t *out_err, size_t err_cap);
-void     hex_asr_shim_free(uint64_t handle);
 uint64_t hex_asr_shim_last_error(uint8_t *out, size_t out_cap);
-void     hex_asr_shim_buf_geometry(int32_t *out, size_t cap);
 
 uint64_t    hx_evdev_mods_or(const uint32_t *dev_mods, size_t n);
 bool        hx_evdev_has_rdev(const int *fds, const dev_t *rdevs, size_t n, dev_t rdev);
@@ -266,56 +197,9 @@ static void test_ring_buffer(void) {
 static void test_asr_hotkey_tray_and_headless_x11(void) {
     uint64_t caps[6] = { 0 };
     uint8_t err[128] = { 0 };
-    g_load_calls = 0;
-    assert(hex_asr_shim_load((const uint8_t *)"/nonexistent.gguf", 17, 1, 2, caps, 6, err, sizeof(err) - 1) == 0);
-    // Linux GPU load must try Vulkan first, then fall back to CPU.
-    assert(g_load_calls == 2 && g_load_backends[0] == TRANSCRIBE_BACKEND_VULKAN && g_load_backends[1] == TRANSCRIBE_BACKEND_CPU);
+    assert(hex_asr_shim_load((const uint8_t *)"/local.gguf", 11, 1, 2, caps, 6, err, sizeof(err) - 1) == 0);
     assert(caps[0] > 0 && hex_asr_shim_last_error(err, sizeof(err)) > 0);
-    // Actual backend reporting in out_caps[6] (0=cpu, 1=metal, 2=vulkan), plus 6-word caller safety.
-    uint64_t caps7[7] = { 0, 0, 0, 0, 0, 0, 99 };
-    g_load_calls = 0;
-    g_succeed_backend = TRANSCRIBE_BACKEND_CPU;
-    g_reported_backend = "cpu";
-    uint64_t ah = hex_asr_shim_load((const uint8_t *)"/stub.gguf", 10, 1, 4, caps7, 7, err, sizeof(err) - 1);
-    assert(ah != 0 && g_load_calls == 2 && caps7[6] == 0u);
-    hex_asr_shim_free(ah);
 
-    g_load_calls = 0;
-    g_succeed_backend = TRANSCRIBE_BACKEND_VULKAN;
-    g_reported_backend = "vulkan";
-    ah = hex_asr_shim_load((const uint8_t *)"/stub.gguf", 10, 1, 4, caps7, 7, err, sizeof(err) - 1);
-    assert(ah != 0 && g_load_calls == 1 && caps7[6] == 2u);
-    hex_asr_shim_free(ah);
-
-    // Internal GPU->CPU fallback reported by transcribe_model_backend() overrides requested backend.
-    g_reported_backend = "cpu";
-    ah = hex_asr_shim_load((const uint8_t *)"/stub.gguf", 10, 1, 4, caps7, 7, err, sizeof(err) - 1);
-    assert(ah != 0 && caps7[6] == 0u);
-    hex_asr_shim_free(ah);
-
-    // Legacy 6-word out_caps buffer must not write out of bounds under ASan.
-    ah = hex_asr_shim_load((const uint8_t *)"/stub.gguf", 10, 1, 4, caps, 6, err, sizeof(err) - 1);
-    assert(ah != 0);
-    hex_asr_shim_free(ah);
-    g_succeed_backend = -1;
-    g_reported_backend = "";
-
-    unsetenv("BLOOD_HEX_BUF_LEFT_MS");
-    unsetenv("BLOOD_HEX_BUF_CHUNK_MS");
-    unsetenv("BLOOD_HEX_BUF_RIGHT_MS");
-    int32_t geom[3] = { 0 };
-    hex_asr_shim_buf_geometry(geom, 3);
-    assert(geom[0] == -1 && geom[1] == 640 && geom[2] == -1);
-    setenv("BLOOD_HEX_BUF_LEFT_MS", "2400", 1);
-    hex_asr_shim_buf_geometry(geom, 3);
-    assert(geom[0] == 2400 && geom[1] == 640 && geom[2] == -1);
-    setenv("BLOOD_HEX_BUF_CHUNK_MS", "160", 1);
-    setenv("BLOOD_HEX_BUF_RIGHT_MS", "240", 1);
-    hex_asr_shim_buf_geometry(geom, 3);
-    assert(geom[0] == 2400 && geom[1] == 160 && geom[2] == 240);
-    unsetenv("BLOOD_HEX_BUF_LEFT_MS");
-    unsetenv("BLOOD_HEX_BUF_CHUNK_MS");
-    unsetenv("BLOOD_HEX_BUF_RIGHT_MS");
 
     // evdev permission warning predicate: only when 0 devices opened and >=1 hit EACCES/EPERM.
     assert(!hx_evdev_should_warn_perm(0, 0, 0));

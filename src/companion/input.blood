@@ -111,6 +111,8 @@ pub struct HistoryUiState {
     priv playing_id: i64 = -1
     priv status_note: str = ""
     /// Cached read-only presence of classic Hex `settings.json` or `history.json` (never stat in draw).
+    /// The Speech model picker offers DeepSeek and its API key instead of local models.
+    priv cloud_speech: bool = false
     priv hex_import_available: bool = false
     priv suggestion: Option<VocabSuggestion> = Option<VocabSuggestion>.None
     /// General: expanded inline picker, discovered models and inputs, the chosen input.
@@ -203,6 +205,9 @@ priv enum HistoryUiAction {
     DeleteModel { path: str }
     SetModelLang { lang: str }
     ModelDownload { act: ModelDownloadAction }
+    /// Save the DeepSeek API key on the clipboard.
+    PasteSpeechKey
+    OpenSpeechKeyPage
     UpdaterAction
     SelectMic { uid: str }
     ToggleAutoSubmitApp { bit: u32 }

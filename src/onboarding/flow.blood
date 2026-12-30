@@ -19,17 +19,17 @@ priv const STALE_BESIDE_NS: u64 = 6_000_000_000
 /// use; a first one offers the models it found if the recommended one isn't among them.
 pub fn OnboardingState.begin(mut s: OnboardingState, step: OnboardingStep, env: OnboardingEnv, models: [InstalledModel], active_path: str, again: bool) {
     let stage = OnbStage { art: s.stage.art, still: s.stage.still, seed: s.stage.seed, best: s.stage.best }
-    s = OnboardingState { active: true, no_model: env.no_model, stage, home_w: s.home_w, home_h: s.home_h }
+    s = OnboardingState { active: true, no_model: env.no_model, cloud: env.cloud, stage, home_w: s.home_w, home_h: s.home_h }
     s.sync_default_model(models, active_path)
     s.had_model = env.no_model || onboarding_chosen_installed_path(s, models) is .Some
-    if step is .Welcome && !again && !env.no_model && models.len() > 0 && !recommended_here(models) {
+    if step is .Welcome && !again && !env.no_model && !env.cloud && models.len() > 0 && !recommended_here(models) {
         s.offer_models()
     } else {
         s.picked = true
     }
     let now = OnboardingEnv { model_installed: s.had_model, ..env }
     s.step = match step {
-        .Welcome => if s.had_model { OnboardingStep.Demo } else { OnboardingStep.Welcome }
+        .Welcome => if s.had_model || s.cloud { OnboardingStep.Demo } else { OnboardingStep.Welcome }
         .Demo | .Ready => step
         _ => s.needs(now)
     }
@@ -97,7 +97,7 @@ priv fn OnboardingState.needs(s: OnboardingState, env: OnboardingEnv) -> Onboard
 /// Whether the chosen model should be fetched now.
 @budget(max_heap_allocs: 0)
 pub fn OnboardingState.fetches(s: OnboardingState, env: OnboardingEnv) -> bool {
-    s.active && s.picked && !s.no_model && s.selected_path.len() == 0 && !env.model_installed
+    s.active && s.picked && !s.no_model && !s.cloud && s.selected_path.len() == 0 && !env.model_installed
         && !env.download.is_active() && env.download.failed_slot != s.selected_slot + 1
 }
 
@@ -141,6 +141,8 @@ priv fn OnboardingState.press(mut s: OnboardingState, act: OnboardingAction, env
             if s.selected_path.len() > 0 || env.model_installed { .None } else { .StartDownload { slot: s.selected_slot } }
         }
         .UseFile => .PickModelFile
+        .PasteKey => .PasteKey
+        .GetKey => .OpenKeyPage
         .WatchAnother => {
             if s.step is .ModelWait && !env.model_here() { s.stage.watch() }
             .None

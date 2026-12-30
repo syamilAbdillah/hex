@@ -1,0 +1,78 @@
+namespace hex
+
+priv const TEST_KEY: str = "sk-0123456789abcdef0123"
+
+test "only something that looks like a DeepSeek key is taken from the clipboard" {
+    assert cloud_key_clean("  ${TEST_KEY}\n") == .Some(TEST_KEY)
+    assert cloud_key_clean("") is .None
+    assert cloud_key_clean("sk-short") is .None
+    assert cloud_key_clean("a sentence copied by accident") is .None
+    assert cloud_key_clean("sk-0123456789 abcdef0123") is .None
+    assert cloud_key_clean("sk-0123456789abcdef\r\nX-Other: 1") is .None
+}
+
+test "DeepSeek is named by its state directory and stands as one model" {
+    let path = cloud_model_path("/home/me/.blood-hex")
+    assert is_cloud_model(path) && !is_cloud_model("") && !is_cloud_model("/m/parakeet.gguf")
+    assert cloud_model_path("") == ""
+    assert cloud_key_path(path) == "${path}.key"
+    assert model_display_name(path) == "DeepSeek"
+    assert !model_shows_language_picker(path)
+    let models = cloud_models(path, path)
+    assert models.len() == 1 && models[0].active && models[0].display_name == "DeepSeek"
+    assert cloud_models("", path).len() == 0
+}
+
+test "the model picker offers the API key, before and after there is one" {
+    let st = HistoryUiState.new()
+    st.cloud_speech = true
+    let snap = SettingsSnap {}
+    let list = ui.Rect.new(0.0, 0.0, 400.0, 400.0)
+    assert speech_picker_rows(st) == 2
+    let r0 = picker_row_rect(list, 0)
+    let r1 = picker_row_rect(list, 1)
+    let r2 = picker_row_rect(list, 2)
+    assert model_picker_click(mut st, snap, list, r0.x + 9.0, r0.y + 9.0) == .Some(.PasteSpeechKey)
+    assert model_picker_click(mut st, snap, list, r1.x + 9.0, r1.y + 9.0) == .Some(.OpenSpeechKeyPage)
+    let path = cloud_model_path("/s")
+    st.models = cloud_models(path, path)
+    assert speech_picker_rows(st) == 3
+    assert model_picker_click(mut st, snap, list, r0.x + 9.0, r0.y + 9.0) == .Some(.SelectModel { path })
+    assert model_picker_click(mut st, snap, list, r1.x + 9.0, r1.y + 9.0) == .Some(.PasteSpeechKey)
+    assert model_picker_click(mut st, snap, list, r2.x + 9.0, r2.y + 9.0) == .Some(.OpenSpeechKeyPage)
+}
+
+test "the guide asks for a key instead of downloading a model" {
+    let perms = PermissionsSnap { mic_ok: true, ax_ok: true, input_ok: true }
+    let env = OnboardingEnv { perms, cloud: true }
+    let s = OnboardingState {}
+    s.begin(.Welcome, env, [], "", false)
+    assert s.step is .Demo && !s.fetches(env)
+    let _ = s.apply(.Continue, env, [])
+    assert s.step is .ModelWait && !s.fetches(env) && !s.failed(env)
+    assert s.apply(.PasteKey, env, []) is .PasteKey
+    assert s.apply(.GetKey, env, []) is .OpenKeyPage
+    let path = cloud_model_path("/s")
+    s.use_file(path)
+    let models = cloud_models(path, path)
+    assert onboarding_chosen_installed_path(s, models.view_of()) == .Some(path.clone())
+    // With a key from an earlier run nothing is asked.
+    let again = OnboardingState {}
+    again.begin(.Welcome, OnboardingEnv { model_installed: true, ..env }, models.view_of(), path, false)
+    assert again.step is .Demo && !again.choosing
+    let _ = again.apply(.Continue, OnboardingEnv { model_installed: true, ..env }, models.view_of())
+    assert again.step is .TryIt
+}
+
+test "a failed transcription says why" {
+    let m = DictationMachine.new(DictationConfig.default())
+    m.phase = .Finalizing
+    m.waiting_offline = true
+    let pending: Option<PendingTranscript> = .None
+    let cmds = m.step_until_transcript(Event.OfflineFinished { gen: m.gen, text: "Your DeepSeek balance is empty", ok: false, t_ns: 1 }, mut pending)
+    let told = false
+    for c in cmds {
+        if c is .SetHud { mode, live_text } && mode is .Error && live_text == "Your DeepSeek balance is empty" { told = true }
+    }
+    assert told
+}

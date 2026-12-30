@@ -124,6 +124,16 @@ priv fn path_basename(path: str) -> str {
     try { std.path.file_name_in(std.path.host_flavor(), path)? } catch { NotFound => path.clone() }
 }
 
+/// The state directory without creating it, or `""` when there is none.
+priv fn state_dir(explicit_db: Option<str>) -> str needs { std.sys.Env, std.os.Libc } {
+    let env_home = env_or("BLOOD_HEX_HOME", "")
+    if env_home.len() > 0 { return env_home }
+    if explicit_db is .Some(db) { return path_dirname(db) }
+    let home = std.sys.home_dir() ?? ""
+    if home.len() == 0 { return "" }
+    default_home_dir_for_exe_channel(home, exe_path(), env_or("BLOOD_HEX_CHANNEL", ""))
+}
+
 priv struct CliOptions {
     listen: Option<ListenSource> = Option<ListenSource>.None
     show_help: bool = false
@@ -132,6 +142,7 @@ priv struct CliOptions {
     use_stream: bool = false
     use_gpu: bool = true
     no_model: bool = false
+    deepseek_key: bool = false
     preload: bool = false
     showcase: bool = false
     scope_options: bool = false
@@ -217,6 +228,8 @@ priv fn parse_cli_args(args: Vec<str>) -> Result<CliOptions, str> {
             o.use_gpu = false
         } else if a == "--no-model" {
             o.no_model = true
+        } else if a == "--deepseek-key" {
+            o.deepseek_key = true
         } else if a == "--preload" {
             o.preload = true
         } else if a == "--showcase" {
@@ -483,7 +496,7 @@ pub fn run_main() -> u8
     let model_pinned = opts.model_path is .Some || env_or("BLOOD_HEX_MODEL", "").len() > 0
     let model_path = match opts.model_path {
         .Some(mp) => mp
-        .None => default_model_path()
+        .None => if cloud_speech() && !model_pinned { cloud_model_path(state_dir(opts.explicit_db)) } else { default_model_path() }
     }
     host_asr_init_logging(opts.verbose)
     defer { host_asr_shutdown() }
@@ -517,6 +530,7 @@ pub fn run_main() -> u8
             return 1u8
         }
     }
+    if opts.deepseek_key { return cmd_deepseek_key(cloud_model_path(path_dirname(db_path))) }
     if opts.daemon {
         let sp = match opts.sock_path {
             .Some(s) => s

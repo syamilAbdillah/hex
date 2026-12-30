@@ -221,14 +221,14 @@ priv fn on_if(b: bool) -> f32 {
 
 /// Settled layout inputs (hit-testing): pickers fully open or closed.
 priv fn general_open_target(st: HistoryUiState) -> GeneralOpen {
-    let nm = model_picker_row_count(st.models.view_of())
+    let nm = speech_picker_rows(st)
     let (show_lang, n_langs) = general_lang_open_info(st.models.view_of())
     GeneralOpen { model: on_if(st.picker is .Model), lang: on_if(show_lang && st.picker is .Language), mic: on_if(st.picker is .Mic), auto_submit: on_if(st.picker is .AutoSubmit), sfx: on_if(st.picker is .Sfx), n_models: nm, n_langs, show_lang, n_mics: st.mics.len() + 1, scroll: st.page_scroll }
 }
 
 /// Mid-animation layout inputs (drawing).
 priv fn general_open_anim(st: HistoryUiState, anim: CompanionAnim) -> GeneralOpen {
-    let nm = model_picker_row_count(st.models.view_of())
+    let nm = speech_picker_rows(st)
     let (show_lang, n_langs) = general_lang_open_info(st.models.view_of())
     GeneralOpen { model: anim.model_open.x, lang: if show_lang { anim.lang_open.x } else { 0.0 }, mic: anim.mic_open.x, auto_submit: anim.auto_submit_open.x, sfx: anim.sfx_open.x, n_models: nm, n_langs, show_lang, n_mics: st.mics.len() + 1, scroll: st.page_scroll }
 }
@@ -577,7 +577,7 @@ priv fn model_row_status_label(state: AsrReadyState, model_label: str, model_cou
     match state {
         AsrReadyState.Ready => if model_label.len() > 0 { model_display_name(model_label) } else { "Ready" }
         AsrReadyState.Loading => "Loading…"
-        AsrReadyState.Failed => if model_count == 0 { "Not installed" } else { "Unavailable" }
+        AsrReadyState.Failed => if model_count == 0 { if cloud_speech() { "No API key" } else { "Not installed" } } else { "Unavailable" }
     }
 }
 

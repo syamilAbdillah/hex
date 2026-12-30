@@ -118,7 +118,7 @@ priv fn live_tick_pauses(mut app: LiveRuntime, asr: u64, now_ns: u64, mut follow
 }
 
 priv fn asr_unavailable_msg(asr: u64, model_path: str) -> str needs { hex_host.AsrHost } {
-    if asr == 0 && model_path.len() == 0 { return "No speech model installed" }
+    if asr == 0 && model_path.len() == 0 { return no_model_text() }
     match host_asr_ready_state(asr) {
         AsrReadyState.Loading => "Model still loading"
         _ => "ASR model unavailable"

@@ -1,0 +1,153 @@
+/// DeepSeek speech to text, the only recognizer of this fork on Linux. It stands in the model code
+/// as one model: `<state dir>/deepseek-asr`, a name that is never a file. It counts as installed
+/// once its API key is saved beside it in `deepseek-asr.key`, which the host reads per request.
+namespace hex
+
+priv const CLOUD_MODEL: str = "deepseek-asr"
+priv const CLOUD_MODEL_NAME: str = "DeepSeek"
+priv const CLOUD_KEY_PAGE: str = "https://platform.deepseek.com/api_keys"
+priv const CLOUD_KEY_COPY_FIRST: str = "Copy your DeepSeek API key first, then paste it here."
+
+/// Linux builds transcribe in the cloud and link no local speech engine.
+@budget(max_heap_allocs: 0)
+priv fn cloud_speech() -> bool { std.os.linux() }
+
+priv fn cloud_model_path(state_dir: str) -> str {
+    if state_dir.len() == 0 { "" } else { path_join(state_dir, CLOUD_MODEL) }
+}
+
+priv fn is_cloud_model(path: str) -> bool { path.len() > 0 && path_basename(path) == CLOUD_MODEL }
+
+priv fn cloud_key_path(model_path: str) -> str { "${model_path}.key" }
+
+/// The key in copied text, or nothing if the text isn't one. Every DeepSeek key starts with `sk-`,
+/// so other text on the clipboard is never saved.
+priv fn cloud_key_clean(raw: str) -> Option<str> {
+    let key = raw.trim()
+    if key.len() < 16 || key.len() > 200 || !key.starts_with("sk-") { return .None }
+    for i in 0..key.len() {
+        let c = key.byte(i)
+        if c <= ' ' || c >= 0x7fu8 { return .None }
+    }
+    .Some(key.clone())
+}
+
+priv fn cloud_key_saved(model_path: str) -> bool needs { std.sys.Fs } {
+    if model_path.len() == 0 { return false }
+    try { std.sys.Fs.stat(cloud_key_path(model_path))?.len > 0 } catch { std.sys.IoError { .. } => false }
+}
+
+/// Keeps `key` for `model_path` in a file only this user can read.
+priv fn cloud_key_save(model_path: str, key: str) -> bool needs { hex_host.StatusHost } {
+    model_path.len() > 0 && host_write_file_private(cloud_key_path(model_path), key)
+}
+
+/// The model the live app starts with: DeepSeek once it has a key.
+priv fn cloud_startup_path(state_dir: str) -> str needs { std.sys.Fs } {
+    let path = cloud_model_path(state_dir)
+    if cloud_key_saved(path) { path } else { "" }
+}
+
+/// Every speech model to choose from in the live app.
+priv fn live_models_in(active_path: str, hex_models_dir: str, blood_hex_home: str) -> Vec<InstalledModel> needs { std.sys.Fs } {
+    if !cloud_speech() { return discover_models_in(active_path, hex_models_dir, blood_hex_home) }
+    cloud_models(cloud_startup_path(blood_hex_home), active_path)
+}
+
+priv fn cloud_models(path: str, active_path: str) -> Vec<InstalledModel> {
+    if path.len() == 0 { return [] }
+    [InstalledModel {
+        path: path.clone(),
+        filename: CLOUD_MODEL,
+        display_name: CLOUD_MODEL_NAME,
+        size_mb: 0,
+        active: path_eq(path, active_path),
+    }]
+}
+
+/// Whether the model at `path` can be loaded by this build, or why not.
+priv fn validate_speech_model(path: str) -> Result<str, str> needs { std.sys.Fs } {
+    if !cloud_speech() { return validate_gguf_model_file(path) }
+    if !is_cloud_model(path) { return .Err("this build has no local speech models; it transcribes with DeepSeek") }
+    if !cloud_key_saved(path) { return .Err("no DeepSeek API key yet; save one with: wl-paste | blood-hex --deepseek-key") }
+    .Ok(CLOUD_MODEL_NAME)
+}
+
+/// What stands in for a model's name when there is none.
+priv fn no_model_text() -> str {
+    if cloud_speech() { "Add your DeepSeek API key in Settings" } else { "No speech model installed" }
+}
+
+priv fn cloud_picker_labels(models: [InstalledModel]) -> (Vec<str>, Vec<str>) {
+    if models.len() == 0 { return (["Paste API key", "Get an API key"], ["From the clipboard", "platform.deepseek.com"]) }
+    ([models[0].display_name.clone(), "Replace API key", "Get an API key"], ["Cloud", "From the clipboard", "platform.deepseek.com"])
+}
+
+/// Rows of the Speech model picker.
+priv fn speech_picker_rows(st: HistoryUiState) -> u64 {
+    if st.cloud_speech { st.models.len() + 2 } else { model_picker_row_count(st.models.view_of()) }
+}
+
+priv fn cloud_picker_click(mut st: HistoryUiState, list: ui.Rect, x: f32, y: f32) -> Option<HistoryUiAction> {
+    let n = st.models.len()
+    for i in 0..(n + 2) {
+        if !rect_contains(picker_row_rect(list, i), x, y) { continue }
+        if i < n {
+            st.picker = .Closed
+            st.dirty = true
+            return .Some(.SelectModel { path: st.models[i].path.clone() })
+        }
+        return .Some(if i == n { .PasteSpeechKey } else { .OpenSpeechKeyPage })
+    }
+    .None
+}
+
+/// Saves the key on the clipboard and starts using it.
+priv fn paste_speech_key(mut app: LiveRuntime)
+    needs { hex_host.AsrHost, hex_host.PasteHost, hex_host.StatusHost, std.sys.Fs, std.sys.Stdio }
+{
+    app.history.dirty = true
+    let .Some(key) = cloud_key_clean(host_paste_read_text()) else {
+        app.history.status_note = CLOUD_KEY_COPY_FIRST
+        return
+    }
+    let path = cloud_model_path(app.settings.blood_hex_home)
+    if !cloud_key_save(path, key) {
+        app.history.status_note = "Could not save the API key"
+        return
+    }
+    app.history.models = live_models_in(app.settings.model_path, "", app.settings.blood_hex_home)
+    app.menu.last_refresh_ns = 0
+    if app.history.onboarding.active {
+        app.history.onboarding.use_file(path)
+        app.history.onboarding.staged_path = path.clone()
+    }
+    if app.models.active_handle == 0 && !app.models.is_warming() {
+        if !stage_model_swap(path, mut app.models, mut app.settings, mut app.history) { return }
+    }
+    app.history.status_note = "DeepSeek API key saved"
+}
+
+/// `blood-hex --deepseek-key`: saves the key given on standard input.
+priv fn cmd_deepseek_key(model_path: str) -> u8 needs { hex_host.StatusHost, std.sys.Stdio } {
+    if !cloud_speech() {
+        eprintln("error: this build transcribes with local speech models")
+        return 2u8
+    }
+    let input = std.bytes.Bytes.new()
+    loop {
+        let n = try { std.sys.Stdio.read_in(mut input)? } catch { std.sys.IoError { .. } => 0 }
+        if n == 0 || input.len() > 4096 { break }
+    }
+    let given: Option<str> = try { cloud_key_clean(std.text.from_utf8_slice(input.view_of())?) } catch { Malformed { .. } => .None }
+    let .Some(key) = given else {
+        eprintln("error: that is not a DeepSeek API key (it starts with sk-). Usage: wl-paste | blood-hex --deepseek-key")
+        return 2u8
+    }
+    if !cloud_key_save(model_path, key) {
+        eprintln("error: could not write ${cloud_key_path(model_path)}")
+        return 1u8
+    }
+    println("DeepSeek API key saved to ${cloud_key_path(model_path)}")
+    0u8
+}

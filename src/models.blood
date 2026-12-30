@@ -152,6 +152,7 @@ priv fn is_quant_suffix_token(tok: str) -> bool {
 /// `cohere-transcribe-2.0-Q8_0.gguf` -> `Cohere Transcribe 2.0`
 /// `parakeet-fluid-speech-pro-custom-Q8_0.gguf` -> `Parakeet Fluid Speech Pro Custom`
 priv fn model_display_name(file: str) -> str {
+    if is_cloud_model(file) { return CLOUD_MODEL_NAME }
     let stem = model_file_stem(file)
     let parts: Vec<str> = []
     let start: u64 = 0

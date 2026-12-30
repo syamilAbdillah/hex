@@ -120,7 +120,8 @@ test "asr bridge: invalid path, async load error, lossless -2 retry, retire, and
         // Synchronous load of a nonexistent GGUF sets a descriptive last_error.
         assert host_asr_load("/nonexistent/blood-hex-missing-model.gguf", false, 2) == 0
         let sync_err = host_asr_last_error()
-        assert sync_err.starts_with("transcribe_model_load_file:")
+        let load_err = if cloud_speech() { "This build has no local speech models" } else { "transcribe_model_load_file:" }
+        assert sync_err.starts_with(load_err)
 
         // Async load of a nonexistent GGUF emits MODEL_ERROR and exercises -2 retry end-to-end.
         let h = host_asr_load_async("/nonexistent/blood-hex-missing-model.gguf", false, 2)
@@ -157,7 +158,7 @@ test "asr bridge: invalid path, async load error, lossless -2 retry, retire, and
             let rc2 = hex_host.AsrHost.poll_result(h, mut meta, mut exact)
             assert rc2 == need.to_i64()
             let msg = hex_host.slice_to_str(exact, need)
-            assert msg.starts_with("transcribe_model_load_file:")
+            assert msg.starts_with(load_err)
             assert host_asr_last_error() == msg
             assert hex_host.AsrHost.poll_result(h, mut meta, mut exact) == -1
 

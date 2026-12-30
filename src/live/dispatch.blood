@@ -180,7 +180,7 @@ priv fn drain_asr_events_with(mut app: LiveRuntime, now_ns: u64, mut events: Vec
                     app.pauses.reset()
                 }
                 std.sys.Stdio.eprintln("warning: offline ASR failed: ${ae.text}")
-                events.push(Event.OfflineFinished { gen: ae.job_id, text: "", ok: false, t_ns: now_ns })
+                events.push(Event.OfflineFinished { gen: ae.job_id, text: if cloud_speech() { ae.text.clone() } else { "" }, ok: false, t_ns: now_ns })
             }
         }
     }

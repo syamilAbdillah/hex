@@ -225,7 +225,7 @@ test "drop with no model and no download shows clear status and does not spin" {
     assert gate == .Missing
     assert drop_apply_wait(mut st, drop_wait_for_gate(gate))
     assert !drop_apply_wait(mut st, drop_wait_for_gate(gate))
-    assert drop_format_status(st) == "No speech model — select or download one (1 queued)"
+    assert drop_format_status(st) == if cloud_speech() { "${no_model_text()} (1 queued)" } else { "No speech model — select or download one (1 queued)" }
     assert drop_has_work(st)
     assert !drop_needs_bg_poll(st)
     assert !drop_should_poll_decode(st)
@@ -238,7 +238,7 @@ test "drop with no model and no download shows clear status and does not spin" {
     drop_begin_transcribing(mut st, dtt_pcm16_hdr(3), 0)
     assert st.temp_wav == "/tmp/active.wav"
     assert drop_pending_count(st) == 2
-    assert drop_format_status(st) == "No speech model — select or download one (2 queued)"
+    assert drop_format_status(st) == if cloud_speech() { "${no_model_text()} (2 queued)" } else { "No speech model — select or download one (2 queued)" }
     assert !drop_needs_bg_poll(st)
 }
 

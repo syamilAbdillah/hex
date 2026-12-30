@@ -166,7 +166,7 @@ test "design system radii stay concentric and General layout shifts for the bann
     assert format_sidebar_version("0.1.0-blood") == "0.1.0"
     assert format_sidebar_version("0.1.0-beta.1") == "0.1.0-beta.1"
     assert format_sidebar_version("") == "0.1.0"
-    assert model_row_status_label(.Failed, "parakeet.gguf", 0) == "Not installed"
+    assert model_row_status_label(.Failed, "parakeet.gguf", 0) == if cloud_speech() { "No API key" } else { "Not installed" }
     assert model_row_status_label(.Failed, "parakeet.gguf", 1) == "Unavailable"
     assert model_row_status_label(.Loading, "parakeet.gguf", 1) == "Loading…"
     assert should_open_companion_on_launch(LaunchWindowPolicy { open_settings: false, first_launch: true, no_model: false, has_model: true, perms: PermissionsSnap {} })

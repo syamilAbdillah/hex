@@ -162,18 +162,6 @@ check_macos_transcribe_arch() {
   check_transcribe_stamp "macos-$want"
 }
 
-check_linux_transcribe() {
-  local lib_dir="$ROOT/libs/hex_host/vendor/transcribe/lib"
-  local lib
-  for lib in libtranscribe.a libggml.a libggml-base.a libggml-cpu.a; do
-    if [ ! -f "$lib_dir/$lib" ]; then
-      echo "build.sh: missing $lib_dir/$lib for Linux; build and install it with: ./scripts/build-transcribe.sh linux-$ARCH --install" >&2
-      exit 1
-    fi
-  done
-  check_transcribe_stamp "linux-$ARCH"
-}
-
 check_windows_transcribe() {
   local lib_dir="$ROOT/libs/hex_host/vendor/transcribe/lib"
   local hint="bash scripts/install-toolchain.sh (or ./scripts/build-transcribe.sh windows-$ARCH --vulkan --install)"
@@ -370,7 +358,6 @@ if [ "$HOST_OS" = "Darwin" ]; then
     trap 'if [ -n "${ACTOOL_PID:-}" ]; then kill "$ACTOOL_PID" 2>/dev/null || true; wait "$ACTOOL_PID" 2>/dev/null || true; fi' EXIT
   fi
 elif [ "$HOST_OS" = "Linux" ]; then
-  check_linux_transcribe
   setup_linux_wgpu_cc
 elif hex_is_windows; then
   check_windows_transcribe

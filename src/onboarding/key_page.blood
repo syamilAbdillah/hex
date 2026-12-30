@@ -1,0 +1,49 @@
+/// The guide's page for the DeepSeek API key, in place of waiting for a download.
+namespace hex
+
+priv const KEY_LEAD: str = "Your recordings are sent to DeepSeek to be turned into text."
+priv const KEY_SKIP_NOTE: str = "Dictation won't work until you add a key in Settings."
+
+pub struct OnbKey {
+    priv head_y: f32
+    priv note: str
+    priv note_y: f32
+    priv skip_note_y: f32
+    priv buttons: Vec<OnbSpot>
+}
+
+priv fn onb_key(v: OnbCanvas, here: bool, note: str) -> OnbKey {
+    let cx = v.w * 0.5
+    let head_y = (v.h - 236.0) * 0.5
+    let note_y = head_y + 84.0
+    let buttons: Vec<OnbSpot> = []
+    if !here {
+        let y = note_y + ONB_LEAD.line + ONB_GAP
+        let paste = OnbButtonSpec { kind: .Contrast }
+        let get = OnbButtonSpec { kind: .Neutral }
+        buttons = onb_button_row(cx, y, 10.0, [(OnboardingAction.GetKey, "Get an API key", get), (OnboardingAction.PasteKey, "Paste API key", paste)])
+        let on = OnbButtonSpec { kind: .Plain }
+        let label = "Continue without a key"
+        buttons.push(onb_button_spot(.Finish { open_settings: true }, cx - on.width(label) * 0.5, y + ONB_BUTTON_H + ONB_GAP, label, on))
+    }
+    let shown = if here { "Ready" } else if note.trim().len() > 0 { note.trim().clone() } else { CLOUD_KEY_COPY_FIRST.clone() }
+    OnbKey { head_y, note: shown, note_y, skip_note_y: note_y + ONB_LEAD.line + 2.0 * (ONB_GAP + ONB_BUTTON_H) + 6.0, buttons }
+}
+
+pub fn OnbKey.spots(lay: OnbKey) -> Vec<OnbSpot> {
+    let out: Vec<OnbSpot> = []
+    for s in lay.buttons { out.push(s.clone()) }
+    out
+}
+
+priv fn draw_onb_key(mut fb: ui.engine.FrameBuffers, mut tb: Vec<u8>, v: OnbCanvas, lay: OnbKey, here: bool) {
+    let c = v.p.c
+    let head = onb_mark(fb)
+    onb_heading(mut fb, mut tb, v, lay.head_y, "Connect DeepSeek", KEY_LEAD)
+    onb_settle(mut fb, head, v.rise(0.0, 8.0))
+    let body = onb_mark(fb)
+    onb_text_mid(mut fb, mut tb, v.p, v.w * 0.5, lay.note_y, lay.note, ONB_LEAD, if here { c.success } else { c.muted })
+    for s in lay.buttons { s.draw(mut fb, mut tb, v, c.bg_deep) }
+    if !here { onb_text_mid(mut fb, mut tb, v.p, v.w * 0.5, lay.skip_note_y, KEY_SKIP_NOTE, ONB_NOTE, c.muted) }
+    onb_settle(mut fb, body, v.rise(1.0, 8.0))
+}

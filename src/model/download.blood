@@ -390,6 +390,7 @@ priv fn model_picker_download_cols(r: ui.Rect, badge: str, detail: str) -> (f32,
 /// Click hit-test for the expanded Speech model picker (installed rows + downloadable rows).
 priv fn model_picker_click(mut st: HistoryUiState, snap: SettingsSnap, list: ui.Rect, x: f32, y: f32) -> Option<HistoryUiAction> {
     if list.h <= 0.0 || !rect_contains(list, x, y) { return .None }
+    if st.cloud_speech { return cloud_picker_click(mut st, list, x, y) }
     for i in 0..st.models.len() {
         let r = picker_row_rect(list, i)
         if rect_contains(r, x, y) {
@@ -449,6 +450,11 @@ priv fn draw_model_picker_list(
     ptr: Pointer,
     pal: Palette,
 ) {
+    if st.cloud_speech {
+        let (labels, details) = cloud_picker_labels(st.models.view_of())
+        draw_picker_list(mut fb, mut tb, list, page, labels, details, if st.models.len() > 0 && st.models[0].active { 0 } else { labels.len() }, ptr, pal)
+        return
+    }
     if list.h < 0.5 { return }
     let clip = rect_intersect(ui.Rect.new(list.x + 1.0, list.y, list.w - 2.0, list.h), page)
     fill_rect(mut fb, clip, clip, 0.0, pal.picker_well)

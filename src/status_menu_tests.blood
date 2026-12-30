@@ -103,7 +103,7 @@ test "status menu header hides healthy idle and keeps abnormal states" {
     } else {
         assert sec_line.contains("Secure input") && !sec_line.contains("macOS")
     }
-    assert build_status_header_line(.Hidden, "", "", false) == "No speech model installed"
+    assert build_status_header_line(.Hidden, "", "", false) == no_model_text()
 }
 
 test "discover_models omits a missing default active_path instead of adding a 0 MB entry" {

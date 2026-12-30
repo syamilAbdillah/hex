@@ -353,7 +353,11 @@ priv fn ListenWorker.feed(mut w: ListenWorker, asr: u64, bytes: [u8]) -> bool ne
 }
 
 priv fn cmd_voice_pcm(source: ListenSource, model_path: str, use_gpu: bool) -> u8 needs { std.sys.Stdio, std.sys.Fs, hex_host.AsrHost } {
-    if validate_gguf_model_file(model_path) is .Err(reason) {
+    if cloud_speech() {
+        eprintln("error: --voice-pcm listens all the time and needs a local speech model, which this build does not have")
+        return 1u8
+    }
+    if validate_speech_model(model_path) is .Err(reason) {
         eprintln("error: invalid model: ${reason}")
         return 1u8
     }

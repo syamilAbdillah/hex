@@ -661,7 +661,7 @@ pub fn DictationMachine.step_until_transcript(mut m: DictationMachine, ev: Event
         Event.OfflineFinished { gen, text, ok, t_ns } => {
             if gen != m.gen || !(m.phase is .Finalizing) || !m.waiting_offline { return cmds }
             if !ok {
-                reset_to_error(mut m, "Transcription failed", t_ns, mut cmds)
+                reset_to_error(mut m, if text.trim().len() > 0 { text } else { "Transcription failed" }, t_ns, mut cmds)
                 return cmds
             }
             pending = .Some(prepare_transcript(m, text, t_ns, false))

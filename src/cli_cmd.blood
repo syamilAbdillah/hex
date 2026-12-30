@@ -219,7 +219,7 @@ priv fn cmd_transcribe_wav(
     }
     let dsp_us = (host_now_ns() - t_dsp0) / 1000
 
-    if validate_gguf_model_file(model_path) is .Err(reason) {
+    if validate_speech_model(model_path) is .Err(reason) {
         eprintln("error: invalid model: ${reason}")
         return 1u8
     }
@@ -513,7 +513,11 @@ priv fn print_help(version: str) needs { std.sys.Stdio } {
     println("  blood-hex [--hotkey PRESET] [--db P] [--socket S]    ${live_desc}")
     println(preset_desc)
     println("  blood-hex --voice-pcm MODE [--cpu]                  s16le 16 kHz mono stdin → NDJSON (standby, board, dictation, opencode or tagged focus)")
-    println("  blood-hex --transcribe-wav FILE [--lang CODE] [--stream] [--cpu]  Transcribe WAV via Parakeet + DSP stats")
+    if cloud_speech() {
+        println("  blood-hex --transcribe-wav FILE                      Transcribe WAV via DeepSeek + DSP stats")
+    } else {
+        println("  blood-hex --transcribe-wav FILE [--lang CODE] [--stream] [--cpu]  Transcribe WAV via Parakeet + DSP stats")
+    }
     println("  blood-hex --headless-render PNG [options]            ${render_desc}")
     println("      --showcase | --scope-options | --settings-view | --oscilloscope-view | --vocabulary-view | --history-view")
     println("      --demo model,mic,banner,recording,custom,confirm,empty,loading,meeting-capsule-STATE | --pointer X,Y | --scope STYLE | --mode M --level L --text STR")
@@ -522,6 +526,7 @@ priv fn print_help(version: str) needs { std.sys.Stdio } {
     println("  blood-hex --meetings <list|show|search|transcribe-tracks|import|speaker|rename|delete|prompt> [options]")
     println("  blood-hex mcp [--meetings-dir PATH] [--db P]         Run meetings MCP server over stdio")
     println("  blood-hex --commands <status|list|test|init|approve> [--dir DIR]  hex.config.ts scripting & transforms")
+    if cloud_speech() { println("  blood-hex --deepseek-key                             Save the DeepSeek API key given on stdin") }
     println("  blood-hex --history [QUERY] [--delete ID] [--db P]   Query/delete SQLite FTS5 dictation history")
     println("  blood-hex --import-hex [DIR] [--db P]                Read-only import of Hex vocabulary & history.json")
     println("  blood-hex --setting KEY [VALUE] [--db P]             Read or write a persisted setting")

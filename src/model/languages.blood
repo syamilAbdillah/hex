@@ -265,7 +265,7 @@ priv fn model_language_choices(model_path_or_name: str) -> Vec<(str, str)> {
 
 /// True when the General Settings Language picker should be shown for `model_path_or_name`.
 priv fn model_shows_language_picker(model_path_or_name: str) -> bool {
-    model_path_or_name.len() > 0 && model_language_choices(model_path_or_name).len() > 1
+    model_path_or_name.len() > 0 && !is_cloud_model(model_path_or_name) && model_language_choices(model_path_or_name).len() > 1
 }
 
 /// Returns the filename of the currently active installed model, or `""` if none.
@@ -279,7 +279,7 @@ priv fn active_model_filename(models: [InstalledModel]) -> str {
 /// Returns `(show_lang, n_langs)` for the General pane layout from the active installed model.
 priv fn general_lang_open_info(models: [InstalledModel]) -> (bool, u64) {
     let file = active_model_filename(models)
-    if file.len() == 0 { return (false, 0) }
+    if file.len() == 0 || is_cloud_model(file) { return (false, 0) }
     let n = model_language_choices(file).len()
     if n > 1 { (true, n) } else { (false, 0) }
 }

@@ -226,7 +226,7 @@ priv fn draw_meetings_setup(mut fb: ui.engine.FrameBuffers, mut tb: Vec<u8>, st:
     let tx = card.x + DS_ROW_PX
     let tw = card.w - DS_ROW_PX * 2.0
     push_text(mut fb, mut tb, ui.Rect.new(tx, card.y + 16.0, tw, 20.0), full, "Transcribe your meetings", DS_FONT_EMPTY, ui.FACE_SEMIBOLD, TEXT_ALIGN_LEFT, pal.label_primary)
-    push_text(mut fb, mut tb, ui.Rect.new(tx, card.y + 39.0, tw, 16.0), full, "Records your mic and call audio locally. No bots join your calls.", DS_FONT_SUB, ui.FACE_REGULAR, TEXT_ALIGN_LEFT, pal.label_secondary)
+    push_text(mut fb, mut tb, ui.Rect.new(tx, card.y + 39.0, tw, 16.0), full, if cloud_speech() { "Records your mic. DeepSeek turns the recording into text." } else { "Records your mic and call audio locally. No bots join your calls." }, DS_FONT_SUB, ui.FACE_REGULAR, TEXT_ALIGN_LEFT, pal.label_secondary)
 
     let rule_x = card.x + 1.0
     let rule_w = card.w - 2.0

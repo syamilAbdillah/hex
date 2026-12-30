@@ -4,6 +4,10 @@
 
 Hold **Option** to dictate, watch the words appear, then release to paste into the focused app. Blood Hex is the next-generation rewrite of Hex in [Blood](https://github.com/anomalyco/blood), using native GPU rendering (Metal on macOS, D3D12 on Windows, WebGPU/Vulkan on Linux) and [transcribe.cpp](https://github.com/anomalyco/transcribe.cpp) for local speech recognition.
 
+> **This fork on Linux transcribes only with [DeepSeek](https://platform.deepseek.com/api_keys).** The Linux build links no local speech engine and downloads no model: every recording is sent to DeepSeek. Copy your API key, then choose **General → Speech model → Paste API key** (or run `wl-paste | blood-hex --deepseek-key`). The key is kept in `deepseek-asr.key` in the state directory, readable only by you. Live Words, language choice, and vocabulary hints are not available with DeepSeek, and the in-app updater is off. The macOS and Windows sections below are upstream's.
+
+> **Android** lives in [`android/`](android/README.md) (Kotlin, from upstream's `dev` branch) and also transcribes only with DeepSeek.
+
 > This is the `blood` branch (Hex 4 beta). Looking for Hex 3 (Rust)? See the [`dev` branch](https://github.com/anomalyco/hex/tree/dev).
 
 ## Download the beta
@@ -63,7 +67,6 @@ Install Clang 19+, CMake, `git`, `curl`, `unzip`, a Vulkan driver, and the Wayla
 ```sh
 bash scripts/install-toolchain.sh
 bash scripts/bootstrap.sh
-./scripts/build-transcribe.sh linux-x86_64 --install
 ./scripts/test.sh
 ./scripts/build.sh --release --fast
 ```

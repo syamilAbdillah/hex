@@ -21,6 +21,7 @@ priv fn onboarding_env(app: LiveRuntime) -> OnboardingEnv needs { hex_host.AsrHo
         model_state,
         download: app.settings.download,
         no_model: app.history.onboarding.no_model,
+        cloud: cloud_speech(),
     }
 }
 
@@ -51,7 +52,7 @@ priv fn init_live_onboarding(mut app: LiveRuntime, policy: LaunchWindowPolicy, m
 priv fn begin_live_onboarding(mut app: LiveRuntime, step: OnboardingStep, again: bool, mut db: bsqlite.Database) needs { hex_host.AsrHost, hex_host.AudioHost, std.sys.Fs } {
     app.history.onboarding.stage.seed = host_now_ns()
     app.history.onboarding.stage.best = onboarding_load_best(mut db)
-    app.history.models = discover_models_in(app.settings.model_path, live_hex_models_dir(app.settings), app.settings.blood_hex_home)
+    app.history.models = live_models_in(app.settings.model_path, live_hex_models_dir(app.settings), app.settings.blood_hex_home)
     app.history.onboarding.begin(step, onboarding_env(app), app.history.models.view_of(), app.settings.model_path, again)
     app.history.dirty = true
 }
@@ -146,10 +147,12 @@ priv fn apply_onboarding_action(mut app: LiveRuntime, act: OnboardingAction, mut
         }
         OnboardingEffect.PickModelFile => {
             if host_pick_open_file("Use a Model File", "gguf") is .Some(path) {
-                app.history.models = discover_models_in(path, live_hex_models_dir(app.settings), app.settings.blood_hex_home)
+                app.history.models = live_models_in(path, live_hex_models_dir(app.settings), app.settings.blood_hex_home)
                 app.history.onboarding.use_file(path)
             }
         }
+        OnboardingEffect.PasteKey => paste_speech_key(mut app)
+        OnboardingEffect.OpenKeyPage => { let _ = host_open_url(CLOUD_KEY_PAGE) }
         OnboardingEffect.OpenPrivacy { pane } => {
             if std.os.linux() && pane is .Accessibility {
                 app.settings.perms_checked_ns = 0

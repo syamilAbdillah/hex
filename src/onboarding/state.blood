@@ -72,6 +72,10 @@ priv enum OnboardingAction {
     RetryDownload
     /// Pick a model file already on this computer.
     UseFile
+    /// Save the DeepSeek API key on the clipboard.
+    PasteKey
+    /// Open the page where DeepSeek hands out keys.
+    GetKey
     /// Play a scene while the model finishes.
     WatchAnother
     TryAgain
@@ -95,6 +99,8 @@ priv enum OnboardingEffect {
     StartDownload { slot: u64 }
     CancelDownload
     PickModelFile
+    PasteKey
+    OpenKeyPage
     OpenPrivacy { pane: PrivacyPane }
     ToggleLogin
     UseTap
@@ -114,6 +120,8 @@ pub struct OnboardingEnv {
     priv model_state: AsrReadyState = AsrReadyState.Loading
     priv download: ModelDownloadSnap = ModelDownloadSnap {}
     priv no_model: bool = false
+    /// Speech goes to DeepSeek: setup asks for an API key instead of downloading a model.
+    priv cloud: bool = false
 }
 
 /// The model is on this computer, so the practice can open while it still loads.
@@ -177,6 +185,7 @@ pub struct OnboardingState {
     priv staged_path: str = ""
     priv model_state: AsrReadyState = AsrReadyState.Loading
     priv no_model: bool = false
+    priv cloud: bool = false
     /// Whether motion is turned down on this Mac was looked up.
     priv motion_read: bool = false
     /// The window's size once the guide is over.

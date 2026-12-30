@@ -222,7 +222,9 @@ TC_LIB="libtranscribe.a"
 if hex_is_windows; then
   TC_LIB="transcribe.lib"
 fi
-if [ -L "$TC_VENDOR" ]; then
+if [ "$(uname -s)" = "Linux" ]; then
+  : # Linux transcribes with DeepSeek and links no transcribe.cpp.
+elif [ -L "$TC_VENDOR" ]; then
   echo "bootstrap.sh: warning — $TC_VENDOR is a symlink; run bash scripts/install-toolchain.sh to install regular files." >&2
 elif [ ! -f "$TC_VENDOR/lib/$TC_LIB" ]; then
   if [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ]; then

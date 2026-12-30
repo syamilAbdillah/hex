@@ -274,7 +274,9 @@ priv fn load_live_startup_settings(
     let temp_dir = std.sys.temp_dir()
     // The companion's saved model pick wins unless the CLI / env pinned one (and it still exists).
     let model_path: str = cli_model_path.clone()
-    if !model_pinned && load_text_setting(mut db, "model_path") is .Some(saved) {
+    if cloud_speech() {
+        if !model_pinned { model_path = if no_model { "" } else { cloud_startup_path(blood_hex_home) } }
+    } else if !model_pinned && load_text_setting(mut db, "model_path") is .Some(saved) {
         let exists: bool = try {
             let _ = std.sys.Fs.stat(saved)?
             true
@@ -283,7 +285,7 @@ priv fn load_live_startup_settings(
     }
     // A fresh installation may only have Cohere in Hex's model folder, or no model yet.
     // Never override an explicit model or an existing file.
-    if !no_model && !model_pinned {
+    if !cloud_speech() && !no_model && !model_pinned {
         let present = try {
             let _ = std.sys.Fs.stat(model_path)?
             true

@@ -303,7 +303,8 @@ priv fn run_offline_clean(
                 .Err(msg)
             }
             .Err(err) => {
-                let msg = "transcribe_run: $err"
+                // Linux transcribes with DeepSeek, whose messages are written to be shown.
+                let msg = if std.os.linux() { err.clone() } else { "transcribe_run: $err" }
                 set_last_error(state, msg)
                 .Err(move msg)
             }

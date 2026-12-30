@@ -518,7 +518,7 @@ priv fn sync_live_status_menu(
 
     if plan.full_refresh {
         st.last_refresh_ns = now_ns
-        let models = discover_models_in(ls.model_path, live_hex_models_dir(ls), ls.blood_hex_home)
+        let models = live_models_in(ls.model_path, live_hex_models_dir(ls), ls.blood_hex_home)
         let model_names: Vec<str> = []
         let model_paths: Vec<str> = []
         let active_m: Option<u64> = .None
@@ -568,7 +568,7 @@ priv fn sync_live_status_menu(
         build_status_header_line(mode, m_name, warming, ls.secure_input_active)
     } else if asr_state is .Failed {
         if st.model_names.len() == 0 {
-            "No speech model installed"
+            no_model_text()
         } else if m_name.len() == 0 {
             "No speech model selected"
         } else {

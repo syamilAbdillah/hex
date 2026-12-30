@@ -101,11 +101,11 @@ elif [ "$(uname -s)" = Linux ]; then
   LIN_CFLAGS=(
     -std=c11 -D_GNU_SOURCE -O1 -g
     -Wall -Wextra -Werror -pthread
-    -Ilibs/hex_host/linux -Ilibs/hex_host/mac -Ilibs/hex_host/vendor/transcribe/include
+    -Ilibs/hex_host/linux -Ilibs/hex_host/mac
   )
   echo "test.sh: compiling and running Linux C11 host tests (silent, non-invasive)..."
   "$CC" "${LIN_CFLAGS[@]}" -DHX_EVDEV_DIR='""' ${LIN_SAN_FLAGS[@]+"${LIN_SAN_FLAGS[@]}"} \
-    libs/hex_host/linux/*.c libs/hex_host/asr_shim.c \
+    libs/hex_host/linux/*.c \
     libs/hex_host/linux/tests/test_linux_host.c \
     -lm -ldl -o "$LIN_TEST_DIR/test_linux_host"
   "$LIN_TEST_DIR/test_linux_host"
@@ -128,6 +128,12 @@ elif [ "$(uname -s)" = Linux ]; then
     libs/hex_host/linux/tests/test_wake_linux.c \
     -lm -ldl -o "$LIN_TEST_DIR/test_wake_linux"
   "$LIN_TEST_DIR/test_wake_linux"
+  "$CC" "${LIN_CFLAGS[@]}" ${LIN_SAN_FLAGS[@]+"${LIN_SAN_FLAGS[@]}"} \
+    libs/hex_host/linux/util_linux.c libs/hex_host/linux/runtime_linux.c \
+    libs/hex_host/linux/cloud_asr_linux.c \
+    libs/hex_host/linux/tests/test_cloud_asr_linux.c \
+    -lm -ldl -o "$LIN_TEST_DIR/test_cloud_asr_linux"
+  "$LIN_TEST_DIR/test_cloud_asr_linux"
   echo "test.sh: Linux C11 host tests passed."
 elif hex_is_windows; then
   # Prevent a caller-exported _LINK_ (e.g. /DELAYLOAD:vulkan-1.dll) from leaking into C11 test links.

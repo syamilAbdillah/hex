@@ -279,7 +279,7 @@ priv fn labs_idle_tick(mut app: LiveRuntime, now_ns: u64, mut db: bsqlite.Databa
 priv fn labs_ensure_model_loaded(mut app: LiveRuntime, now_ns: u64) -> bool needs { hex_host.AsrHost, std.sys.Fs } {
     app.settings.last_activity_ns = now_ns
     if !app.models.unloaded_idle || app.models.active_handle != 0 || app.models.is_warming() || app.settings.model_path.len() == 0 { return false }
-    if validate_gguf_model_file(app.settings.model_path) is .Err { return false }
+    if validate_speech_model(app.settings.model_path) is .Err { return false }
     let ah = host_asr_load_async(app.settings.model_path, app.settings.compute_device.use_gpu(), 0)
     if ah == 0 { return false }
     let _ = host_asr_set_language(ah, runtime_language_for_model(app.settings.model_path, app.settings.model_lang))

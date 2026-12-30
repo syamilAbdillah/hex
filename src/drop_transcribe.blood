@@ -502,7 +502,7 @@ priv fn drop_format_status(st: DropTranscribeState) -> str {
         return match st.wait_reason {
             DropModelWait.Downloading => "Waiting for model download…${note}"
             DropModelWait.Loading => "Waiting for model…${note}"
-            DropModelWait.Missing => "No speech model — select or download one${note}"
+            DropModelWait.Missing => if cloud_speech() { "${no_model_text()}${note}" } else { "No speech model — select or download one${note}" }
             DropModelWait.None => ""
         }
     }

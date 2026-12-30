@@ -41,6 +41,8 @@ priv fn updater_load_bucket(mut db: bsqlite.Database) -> u8 needs { std.sys.Fs, 
 priv fn init_updater(mut app: LiveRuntime, mut db: bsqlite.Database, db_path: str, now_ns: u64)
     needs { hex_host.PasteHost, std.sys.Fs, std.sys.Random }
 {
+    // Upstream's releases would replace this fork.
+    if cloud_speech() { return }
     let bid = host_bundle_id()
     let bpath = host_bundle_path()
     let exe = host_bundle_executable_path()

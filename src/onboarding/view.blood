@@ -22,6 +22,7 @@ priv struct OnbFacts {
     labels: Vec<str>
     verb: str
     model: OnbModel
+    cloud: bool
     /// Why the model can't be had.
     why: str
     granted: bool
@@ -39,6 +40,7 @@ priv fn OnbFacts.of(st: HistoryUiState, snap: SettingsSnap) -> OnbFacts {
         labels: onb_key_labels(snap.hotkey)
         verb: onb_verb(snap.hotkey)
         model
+        cloud: onb.cloud
         why: onb_failure(model, st.status_note)
         granted: onb.perms_satisfied(OnboardingEnv { perms: snap.perms })
         login: OnbLogin.of(snap)
@@ -54,6 +56,7 @@ priv fn onb_game_look(onb: OnboardingState, f: OnbFacts) -> OnbGameLook {
         match onb.practice {
             .TooShort if holds => "Keep holding the shortcut while you talk, then let go."
             .TooShort | .NothingHeard => "${f.brand} didn't hear any words. Try again a little louder."
+            .Failed if onb.cloud && onb.practice_error.len() > 0 => onb.practice_error.clone()
             .Failed => "That didn't work. Try again."
             .Transcribing => "Typing what you said…"
             _ => ""
@@ -87,7 +90,7 @@ priv fn onb_canvas(st: HistoryUiState, move p: OnbPaint) -> OnbCanvas {
 /// The download rides along the top on the pages between setting up and being ready.
 @budget(max_heap_allocs: 0)
 priv fn OnboardingState.pill_up(s: OnboardingState, page: OnbPage) -> bool {
-    !s.had_model && !(page is .Setup) && !(page is .Models) && !(page is .Waiting) && !(page is .Ready)
+    !s.had_model && !s.cloud && !(page is .Setup) && !(page is .Models) && !(page is .Waiting) && !(page is .Ready)
 }
 
 priv fn onb_setup_page(st: HistoryUiState, v: OnbCanvas, f: OnbFacts, page: OnbPage) -> OnbSetup {
@@ -157,6 +160,7 @@ priv fn onb_spots(st: HistoryUiState, snap: SettingsSnap, v: OnbCanvas) -> Vec<O
     let page = onb.stage.page
     let out = onb_chrome(st, v, f, page)
     let own: Vec<OnbSpot> = match page {
+        .Waiting if onb.cloud => onb_key(v, f.model.here, st.status_note).spots()
         .Setup | .Waiting => onb_setup_page(st, v, f, page).spots(f.model)
         .Models => onb_models(v, f.options.len()).spots(f.options.view_of())
         .Microphone | .Accessibility => onb_permits(v, onb, snap.perms, page is .Accessibility, f.brand).spots()
@@ -273,6 +277,7 @@ priv fn draw_onb_page(mut fb: ui.engine.FrameBuffers, mut tb: Vec<u8>, st: Histo
     let onb = st.onboarding
     let g = onb.stage
     match page {
+        .Waiting if onb.cloud => draw_onb_key(mut fb, mut tb, v, onb_key(v, f.model.here, st.status_note), f.model.here)
         .Setup | .Waiting => draw_onb_setup(mut fb, mut tb, v, onb_setup_page(st, v, f, page), f.model, pill.scope, f.brand, f.why, f.model.remaining(onb.pace))
         .Models => draw_onb_models(mut fb, mut tb, v, onb_models(v, f.options.len()), onb, f.options.view_of(), f.model, f.brand)
         .Demo => {
@@ -328,7 +333,7 @@ priv fn draw_onb_note(mut fb: ui.engine.FrameBuffers, mut tb: Vec<u8>, v: OnbCan
     let m = onb_mark(fb)
     match note {
         .None => ()
-        .Voice => onb_foot(mut fb, mut tb, v, .Lock, "${f.brand} hears you on this computer. Your voice never leaves it.", "")
+        .Voice => onb_foot(mut fb, mut tb, v, .Lock, if f.cloud { "${f.brand} sends what you dictate to DeepSeek to turn it into text." } else { "${f.brand} hears you on this computer. Your voice never leaves it." }, "")
         .Mic => {
             let keys = onb_join_keys(f.labels, KeycapPlatform.current())
             let when = if f.verb == "Hold" { "while you hold" } else { "after you ${std.text.lower(f.verb)}" }

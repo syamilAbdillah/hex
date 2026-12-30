@@ -391,6 +391,8 @@ priv fn apply_history_action(mut app: LiveRuntime, act: HistoryUiAction, now_ns:
             if tick { let _ = app.companion.haptic(ui.HAPTIC_ALIGNMENT) }
         }
         HistoryUiAction.ModelDownload { act: da } => apply_model_download_action(mut app, da)
+        HistoryUiAction.PasteSpeechKey => paste_speech_key(mut app)
+        HistoryUiAction.OpenSpeechKeyPage => { let _ = host_open_url(CLOUD_KEY_PAGE) }
         HistoryUiAction.UpdaterAction => request_updater_action(mut app)
         HistoryUiAction.SelectMic { uid } => select_live_mic(mut app, uid, mut db)
         HistoryUiAction.ToggleAutoSubmitApp { bit } => {
@@ -587,7 +589,7 @@ priv fn sync_live_preview_mode(mut app: LiveRuntime) needs { hex_host.AsrHost, s
         }
         if app.models.active_handle != 0 && app.models.draft_handle == 0 && !app.models.draft_failed {
             // A separate streaming-capable Parakeet worker leaves the final model free for offline chunks.
-            if discover_streaming_draft_path_for_lang(live_hex_models_dir(app.settings), app.settings.blood_hex_home, draft_lang) is .Some(dp) {
+            if !cloud_speech() && discover_streaming_draft_path_for_lang(live_hex_models_dir(app.settings), app.settings.blood_hex_home, draft_lang) is .Some(dp) {
                 if !path_eq(dp, app.models.active_path) && draft_matches_language(dp, draft_lang) {
                     let dh = host_asr_load_async(dp, app.settings.compute_device.use_gpu(), 0)
                     if dh != 0 {
